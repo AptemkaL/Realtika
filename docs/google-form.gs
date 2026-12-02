@@ -5,12 +5,23 @@
  * Как запустить: script.google.com → «Новый проект» → вставить этот код вместо пустого →
  * сохранить → вверху выбрать функцию createRealtikaForms → «Выполнить» → разрешить доступ.
  * Скрипт сам вставит ссылки на формы в документ с инструкцией (вместо {{БЛОК 1}} … {{БЛОК 8}}).
+ * Повторный запуск после успешного создания выведет существующие ссылки и не создаст дубликаты.
  * Ссылки на формы и таблицу также появятся внизу, в «Журнале выполнения».
  */
 function createRealtikaForms() {
   const SITE = 'https://aptemkal.github.io/Realtika/';
   const TEST_DOC_ID = '1FnQ35BDs2002mK1Za78hVfX4F-aRXoA63qGTJTTtVJ0';
   const LOGIN = 'Сайт: ' + SITE + '\nВход: «Войти» → нажмите на демо-аккаунт «Анна Ким, агент» (пароль demo).';
+
+  const properties = PropertiesService.getScriptProperties();
+  const previousRun = properties.getProperty('REALTIKA_FORM_SET');
+  if (previousRun) {
+    const saved = JSON.parse(previousRun);
+    Logger.log('Опрос уже создан. Повторный запуск не создаёт дубликаты.');
+    saved.links.forEach(l => Logger.log('Блок ' + l.n + ' · ' + l.title + ': ' + l.url + '  (редактировать: ' + l.edit + ')'));
+    Logger.log('Таблица ответов (по листу на блок): ' + saved.sheetUrl);
+    return;
+  }
 
   const sheet = SpreadsheetApp.create('Realtika — ответы агентов');
   const links = [];
@@ -140,4 +151,5 @@ function createRealtikaForms() {
 
   links.forEach(l => Logger.log('Блок ' + l.n + ' · ' + l.title + ': ' + l.url + '  (редактировать: ' + l.edit + ')'));
   Logger.log('Таблица ответов (по листу на блок): ' + sheet.getUrl());
+  properties.setProperty('REALTIKA_FORM_SET', JSON.stringify({ links: links, sheetUrl: sheet.getUrl() }));
 }
